@@ -5,6 +5,8 @@ import os
 import cv2
 import numpy as np
 
+from image_io import imread_gray
+
 PANEL = (12, 56, 367, 90)
 
 
@@ -80,7 +82,7 @@ def read_panel(panel, templates):
 
 
 def read_frame(path, templates):
-    gray = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
+    gray = imread_gray(path)
     if gray is None:
         return ""
     x, y, w, h = PANEL

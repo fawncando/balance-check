@@ -5,6 +5,8 @@ import re
 import cv2
 import numpy as np
 
+from image_io import imread_gray
+
 _ENGINE = None
 _AMOUNT = re.compile(
     r"^\s*([+-]?\d{1,7}(?:[.,]\d{1,6})?)\s*(mg|g|kg)?\s*$",
@@ -260,7 +262,7 @@ def read_frames(frames, nominals):
     for rotation in (0, 90, 270, 180):
         found = []
         for index in sample_indexes:
-            image = cv2.imread(frames[index], cv2.IMREAD_GRAYSCALE)
+            image = imread_gray(frames[index])
             if image is None:
                 continue
             candidate = _read_candidate(_rotate(image, rotation), nominals)
@@ -290,7 +292,7 @@ def read_frames(frames, nominals):
 
     decoded = []
     for second, path in enumerate(frames, 1):
-        image = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
+        image = imread_gray(path)
         if image is None:
             decoded.append((second, None, 0.0, None))
             continue

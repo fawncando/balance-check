@@ -25,6 +25,7 @@ sys.path.insert(0, HERE)
 import mettler_ocr as mettler  # noqa: E402
 import sartorius_ocr as sartorius  # noqa: E402
 import generic_ocr  # noqa: E402
+from image_io import imread_gray  # noqa: E402
 
 PROFILE_FILE = os.path.join(HERE, "profiles.json")
 DISPLAY_ROI = (80, 590, 400, 180)
@@ -211,7 +212,7 @@ def classify_glyph(glyph, templates):
 
 
 def decode_frame(path, profile, templates, roi=DISPLAY_ROI, nominals=None):
-    frame = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
+    frame = imread_gray(path)
     if frame is None:
         return None, 0.0, None
     return decode_gray_frame(frame, profile, templates, roi, nominals)
@@ -300,7 +301,7 @@ def find_display_roi(frames, profile, templates):
     })
     samples = []
     for index in sample_indexes:
-        frame = cv2.imread(frames[index], cv2.IMREAD_GRAYSCALE)
+        frame = imread_gray(frames[index])
         if frame is not None:
             samples.append(normalize_frame(frame))
 
@@ -336,7 +337,7 @@ def detect_person_card(frames):
     for index, path in enumerate(frames):
         if index % 2:
             continue
-        image = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
+        image = imread_gray(path)
         if image is None:
             continue
         height, width = image.shape[:2]

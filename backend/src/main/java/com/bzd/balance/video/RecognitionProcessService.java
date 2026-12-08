@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
@@ -49,8 +50,11 @@ public class RecognitionProcessService {
         Path resultFile = null;
         Path logFile = null;
         try {
-            resultFile = Files.createTempFile("balance-recognition-", ".json");
-            logFile = Files.createTempFile("balance-recognition-", ".log");
+            Path tempRoot = Path.of(System.getProperty("java.io.tmpdir")).toAbsolutePath();
+            Files.createDirectories(tempRoot);
+            String runId = UUID.randomUUID().toString().replace("-", "");
+            resultFile = tempRoot.resolve("balance-recognition-" + runId + ".json");
+            logFile = Files.createTempFile(tempRoot, "balance-recognition-", ".log");
             List<String> command = new ArrayList<>();
             command.add(resolveExecutable(configuredPython));
             command.add(resolveScript().toString());
@@ -74,6 +78,12 @@ public class RecognitionProcessService {
                     .redirectErrorStream(true)
                     .redirectOutput(logFile.toFile());
             builder.environment().put("PYTHONIOENCODING", "utf-8");
+            String analysisTempDir = System.getProperty("java.io.tmpdir");
+            builder.environment().put("TMP", analysisTempDir);
+            builder.environment().put("TEMP", analysisTempDir);
+            builder.environment().put("TMPDIR", analysisTempDir);
+            log.info("启动识别进程：profile={}，python={}，script={}，temp={}",
+                    profile, resolveExecutable(configuredPython), resolveScript(), analysisTempDir);
             Process process = builder.start();
             if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
                 process.destroyForcibly();
@@ -84,7 +94,12 @@ public class RecognitionProcessService {
                         profile, videoPath, process.exitValue(), tail(logFile, 4000));
                 throw new BizException(500, RecognitionMessages.PROCESS_FAILURE);
             }
-            return objectMapper.readValue(resultFile.toFile(), RecognitionResult.class);
+            String json = Files.readString(resultFile);
+            RecognitionResult result = objectMapper.readValue(json, RecognitionResult.class);
+            int readingCount = result.getWeighings() == null ? 0 : result.getWeighings().size();
+            log.info("识别结果：profile={}，称量次数={}，结果字节={}",
+                    profile, readingCount, json.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
+            return result;
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new BizException(500, "视频识别被中断");
